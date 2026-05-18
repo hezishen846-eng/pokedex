@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宝可梦图鉴 | Pokédex</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --card-bg: #16213e;
+    --text: #e0e0e0;
+    --accent: #e94560;
+    --normal: #A8A77A;
+    --fire: #EE8130;
+    --water: #6390F0;
+    --electric: #F7D02C;
+    --grass: #7AC74C;
+    --ice: #96D9D6;
+    --fighting: #C22E28;
+    --poison: #A33EA1;
+    --ground: #E2BF65;
+    --flying: #A98FF3;
+    --psychic: #F95587;
+    --bug: #A6B91A;
+    --rock: #B6A136;
+    --ghost: #735797;
+    --dragon: #6F35FC;
+    --dark: #705746;
+    --steel: #B7B7CE;
+    --fairy: #D685AD;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(233,68,96,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(99,144,240,0.1) 0%, transparent 50%);
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+  }
+
+  header h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #e94560, #6390F0, #7AC74C);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  header p {
+    color: #888;
+    font-size: 1rem;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 12px 16px 12px 42px;
+    border-radius: 12px;
+    border: 2px solid #333;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 1rem;
+    transition: border-color 0.3s;
+  }
+
+  .search-box input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .search-box .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #888;
+    font-size: 1.1rem;
+  }
+
+  .type-filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .type-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+    opacity: 0.5;
+    transition: all 0.2s;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+
+  .type-btn:hover { opacity: 0.75; transform: scale(1.05); }
+  .type-btn.active { opacity: 1; box-shadow: 0 0 12px rgba(255,255,255,0.3); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 20px 16px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(255,255,255,0.15);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+
+  .card .poke-id {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    font-size: 0.8rem;
+    color: #555;
+    font-weight: 700;
+  }
+
+  .card img {
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+    margin-bottom: 8px;
+    image-rendering: auto;
+    transition: transform 0.3s;
+  }
+
+  .card:hover img { transform: scale(1.1); }
+
+  .card .name {
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: capitalize;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+
+  .card .types {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .type-badge {
+    padding: 3px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+
+  .load-more {
+    display: block;
+    margin: 32px auto;
+    padding: 14px 48px;
+    border-radius: 30px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .load-more:hover {
+    background: #ff6b81;
+    transform: scale(1.05);
+  }
+
+  .load-more:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .loading-spinner {
+    display: flex;
+    justify-content: center;
+    padding: 40px;
+  }
+
+  .spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #333;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+    font-size: 1.1rem;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    background: var(--card-bg);
+    border-radius: 20px;
+    max-width: 520px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    animation: slideUp 0.3s;
+  }
+
+  @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-close {
+    position: sticky;
+    top: 12px;
+    float: right;
+    z-index: 10;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .modal-close:hover { background: rgba(255,255,255,0.25); }
+
+  .modal-header {
+    text-align: center;
+    padding: 30px 24px 0;
+  }
+
+  .modal-header img {
+    width: 200px;
+    height: 200px;
+    object-fit: contain;
+    image-rendering: auto;
+  }
+
+  .modal-header h2 {
+    font-size: 1.6rem;
+    text-transform: capitalize;
+    margin: 4px 0;
+  }
+
+  .modal-header .id-number {
+    color: #888;
+    font-size: 0.95rem;
+  }
+
+  .modal-body {
+    padding: 20px 24px 30px;
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 16px 0;
+    color: #aaa;
+    font-size: 0.9rem;
+  }
+
+  .info-row span strong {
+    color: #ddd;
+  }
+
+  .section-title {
+    font-size: 0.85rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 20px 0 10px;
+  }
+
+  .types-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .stat-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+  }
+
+  .stat-label {
+    width: 36px;
+    text-align: right;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #aaa;
+  }
+
+  .stat-track {
+    flex: 1;
+    height: 10px;
+    background: #333;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .stat-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.6s ease;
+  }
+
+  .stat-value {
+    width: 32px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #ddd;
+  }
+
+  .stat-total {
+    width: 32px;
+    font-size: 0.8rem;
+    color: #666;
+    font-weight: 700;
+  }
+
+  .abilities-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .ability-tag {
+    padding: 6px 16px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.08);
+    font-size: 0.85rem;
+    text-transform: capitalize;
+    color: #ccc;
+  }
+
+  .ability-tag.hidden {
+    opacity: 0.5;
+    font-style: italic;
+  }
+
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .card { padding: 14px 10px 12px; }
+    .card img { width: 90px; height: 90px; }
+    header h1 { font-size: 1.8rem; }
+    .modal { max-width: 95vw; }
+    .modal-header img { width: 150px; height: 150px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>宝可梦图鉴</h1>
+    <p>Pokédex — 初代 151 只宝可梦</p>
+  </header>
+
+  <div class="controls">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="搜索宝可梦名称...">
+    </div>
+    <div class="type-filters" id="typeFilters"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div id="loadingArea"></div>
+  <button class="load-more" id="loadMore" style="display:none">加载更多</button>
+  <div class="no-results" id="noResults" style="display:none">没有找到匹配的宝可梦 😢</div>
+</div>
+<div id="modalContainer"></div>
+
+<script>
+(function() {
+  const API = 'https://pokeapi.co/api/v2';
+  const ARTWORK_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork';
+
+  const TYPE_COLORS = {
+    normal: '#A8A77A', fire: '#EE8130', water: '#6390F0',
+    electric: '#F7D02C', grass: '#7AC74C', ice: '#96D9D6',
+    fighting: '#C22E28', poison: '#A33EA1', ground: '#E2BF65',
+    flying: '#A98FF3', psychic: '#F95587', bug: '#A6B91A',
+    rock: '#B6A136', ghost: '#735797', dragon: '#6F35FC',
+    dark: '#705746', steel: '#B7B7CE', fairy: '#D685AD'
+  };
+
+  const TYPE_NAMES_ZH = {
+    normal: '一般', fire: '火', water: '水', electric: '电',
+    grass: '草', ice: '冰', fighting: '格斗', poison: '毒',
+    ground: '地面', flying: '飞行', psychic: '超能力', bug: '虫',
+    rock: '岩石', ghost: '幽灵', dragon: '龙', dark: '恶',
+    steel: '钢', fairy: '妖精'
+  };
+
+  const STAT_NAMES = { hp: 'HP', attack: '攻击', defense: '防御', 'special-attack': '特攻', 'special-defense': '特防', speed: '速度' };
+  const STAT_COLORS = ['#ff5959','#f5ac78','#fae078','#9db7f5','#a7db8d','#fa92b2'];
+
+  const PER_PAGE = 20;
+  const TOTAL_GEN1 = 151;
+
+  let allPokemon = [];     // { id, name, types: [str], sprite }
+  let filteredList = [];
+  let displayCount = 0;
+  let activeFilter = 'all';
+  let searchTerm = '';
+  let cache = {};          // detail cache by id
+
+  const grid = document.getElementById('grid');
+  const loadingArea = document.getElementById('loadingArea');
+  const loadMoreBtn = document.getElementById('loadMore');
+  const noResults = document.getElementById('noResults');
+  const searchInput = document.getElementById('search');
+  const typeFiltersEl = document.getElementById('typeFilters');
+  const modalContainer = document.getElementById('modalContainer');
+
+  // --- Build type filter buttons ---
+  function buildTypeFilters() {
+    let html = '<button class="type-btn active" data-type="all" style="background:#555">全部</button>';
+    for (const [type, color] of Object.entries(TYPE_COLORS)) {
+      html += `<button class="type-btn" data-type="${type}" style="background:${color}">${TYPE_NAMES_ZH[type]}</button>`;
+    }
+    typeFiltersEl.innerHTML = html;
+
+    typeFiltersEl.addEventListener('click', e => {
+      if (!e.target.classList.contains('type-btn')) return;
+      typeFiltersEl.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      activeFilter = e.target.dataset.type;
+      applyFilters();
+    });
+  }
+
+  // --- Fetch basic list ---
+  async function fetchPokemonList() {
+    grid.innerHTML = '';
+    loadingArea.innerHTML = '<div class="loading-spinner"><div class="spinner"></div></div>';
+    loadMoreBtn.style.display = 'none';
+
+    const resp = await fetch(`${API}/pokemon?limit=${TOTAL_GEN1}`);
+    const data = await resp.json();
+
+    const details = await Promise.all(
+      data.results.map(async (p, idx) => {
+        const id = idx + 1;
+        // fetch minimal detail for types
+        const detail = await fetchWithCache(`${API}/pokemon/${id}`);
+        return {
+          id,
+          name: p.name,
+          types: detail.types.map(t => t.type.name),
+          sprite: `${ARTWORK_BASE}/${id}.png`
+        };
+      })
+    );
+
+    allPokemon = details;
+    applyFilters();
+  }
+
+  // --- Fetch with cache ---
+  async function fetchWithCache(url) {
+    if (cache[url]) return cache[url];
+    const resp = await fetch(url);
+    const data = await resp.json();
+    cache[url] = data;
+    return data;
+  }
+
+  // --- Apply search + filter ---
+  function applyFilters() {
+    searchTerm = searchInput.value.toLowerCase().trim();
+
+    filteredList = allPokemon.filter(p => {
+      if (searchTerm && !p.name.includes(searchTerm)) return false;
+      if (activeFilter !== 'all' && !p.types.includes(activeFilter)) return false;
+      return true;
+    });
+
+    displayCount = 0;
+    grid.innerHTML = '';
+    loadMoreBtn.style.display = 'none';
+    noResults.style.display = 'none';
+
+    if (filteredList.length === 0) {
+      loadingArea.innerHTML = '';
+      noResults.style.display = 'block';
+    } else {
+      noResults.style.display = 'none';
+      loadMore();
+    }
+  }
+
+  // --- Load more ---
+  function loadMore() {
+    const batch = filteredList.slice(displayCount, displayCount + PER_PAGE);
+    displayCount += batch.length;
+
+    batch.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <span class="poke-id">#${String(p.id).padStart(3, '0')}</span>
+        <img src="${p.sprite}" alt="${p.name}" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22><rect fill=%22%23333%22 width=%22120%22 height=%22120%22 rx=%2216%22/><text fill=%22%23888%22 x=%2260%22 y=%2265%22 text-anchor=%22middle%22 font-size=%2214%22>No Image</text></svg>'">
+        <div class="name">${p.name}</div>
+        <div class="types">${p.types.map(t => `<span class="type-badge" style="background:${TYPE_COLORS[t]}">${TYPE_NAMES_ZH[t]}</span>`).join('')}</div>
+      `;
+      card.addEventListener('click', () => openDetail(p.id));
+      grid.appendChild(card);
+    });
+
+    loadingArea.innerHTML = '';
+
+    if (displayCount < filteredList.length) {
+      loadMoreBtn.style.display = 'block';
+    } else {
+      loadMoreBtn.style.display = 'none';
+    }
+  }
+
+  // --- Detail modal ---
+  async function openDetail(id) {
+    modalContainer.innerHTML = '<div class="modal-overlay"><div class="loading-spinner"><div class="spinner"></div></div></div>';
+
+    const detail = await fetchWithCache(`${API}/pokemon/${id}`);
+    const species = await fetchWithCache(`${API}/pokemon-species/${id}`);
+
+    const nameZh = (() => {
+      for (const entry of species.names) {
+        if (entry.language.name === 'zh-Hans') return entry.name;
+      }
+      for (const entry of species.names) {
+        if (entry.language.name === 'zh-Hant') return entry.name;
+      }
+      return detail.name;
+    })();
+
+    const genusZh = (() => {
+      for (const entry of species.genera) {
+        if (entry.language.name === 'zh-Hans') return entry.genus;
+      }
+      return '';
+    })();
+
+    const statsHtml = detail.stats.map((s, i) => {
+      const pct = Math.min(s.base_stat / 255 * 100, 100);
+      return `
+        <div class="stat-bar">
+          <span class="stat-label">${STAT_NAMES[s.stat.name]}</span>
+          <div class="stat-track"><div class="stat-fill" style="width:${pct}%;background:${STAT_COLORS[i]}"></div></div>
+          <span class="stat-value">${s.base_stat}</span>
+        </div>`;
+    }).join('');
+
+    const totalStats = detail.stats.reduce((sum, s) => sum + s.base_stat, 0);
+
+    const abilitiesHtml = detail.abilities.map(a =>
+      `<span class="ability-tag${a.is_hidden ? ' hidden' : ''}">${a.ability.name.replace('-', ' ')}${a.is_hidden ? ' (隐藏)' : ''}</span>`
+    ).join('');
+
+    const height = (detail.height / 10).toFixed(1);
+    const weight = (detail.weight / 10).toFixed(1);
+
+    modalContainer.innerHTML = `
+      <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" role="dialog">
+          <button class="modal-close">&times;</button>
+          <div class="modal-header">
+            <img src="${ARTWORK_BASE}/${id}.png" alt="${detail.name}" onerror="this.style.display='none'">
+            <p class="id-number">No.${String(id).padStart(3, '0')}</p>
+            <h2>${nameZh || detail.name}</h2>
+            <p style="color:#888;font-size:0.85rem">${detail.name} ${genusZh ? '· ' + genusZh : ''}</p>
+          </div>
+          <div class="modal-body">
+            <div class="types-row">${detail.types.map(t => `<span class="type-badge" style="background:${TYPE_COLORS[t.type.name]};font-size:0.9rem;padding:6px 20px">${TYPE_NAMES_ZH[t.type.name]}</span>`).join('')}</div>
+            <div class="info-row">
+              <span>身高 <strong>${height} m</strong></span>
+              <span>体重 <strong>${weight} kg</strong></span>
+            </div>
+
+            <div class="section-title">基础能力值</div>
+            ${statsHtml}
+            <div class="stat-bar">
+              <span class="stat-label" style="font-weight:800">总和</span>
+              <div class="stat-track"><div class="stat-fill" style="width:${Math.min(totalStats/6/255*100,100)}%;background:#888"></div></div>
+              <span class="stat-total">${totalStats}</span>
+            </div>
+
+            <div class="section-title">特性</div>
+            <div class="abilities-list">${abilitiesHtml}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Close handlers
+    const overlay = document.getElementById('modalOverlay');
+    const closeBtn = overlay.querySelector('.modal-close');
+    const close = () => { modalContainer.innerHTML = ''; };
+    closeBtn.addEventListener('click', close);
+    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+    document.addEventListener('keydown', function escHandler(e) {
+      if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escHandler); }
+    });
+  }
+
+  // --- Events ---
+  searchInput.addEventListener('input', applyFilters);
+  loadMoreBtn.addEventListener('click', loadMore);
+
+  // --- Init ---
+  buildTypeFilters();
+  fetchPokemonList();
+})();
+</script>
+</body>
+</html>
